@@ -2,6 +2,7 @@
 """
 similarity_detector_cli.py
 Author: Ameya Deshpande (z5420329)
+Updated: 30 November 2025
 
 DEFAULT USAGE:
 python3 similarity_detector_cli.py <dir>
