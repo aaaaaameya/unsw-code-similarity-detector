@@ -50,6 +50,8 @@ _match_factor = 1
 _compress_factor = 10
 header_line = ",file1,file2,max_similarity,max_mode"
 all_match_indices = []
+display1 = ""
+display2 = ""
 
 #####################################################################################################
 #                                              STRUCTS                                              #
@@ -322,6 +324,8 @@ class greedy_string_tiling(Comparator):
             return False
 
         global all_match_indices
+        global display1
+        global display2
         
         all_match_indices = []
         tiles = []
@@ -371,6 +375,9 @@ class greedy_string_tiling(Comparator):
 
             # Add all longest matches to found substring matches
             for (pos1, pos2, match_len) in matches:
+                last_text1_end = tokens1_arr[pos1][0].start
+                last_text2_end = tokens2_arr[pos2][0].start
+
                 display = ''
                 text1_start = tokens1_arr[pos1][0].start
                 text1_end = tokens1_arr[pos1][0].end
@@ -382,6 +389,14 @@ class greedy_string_tiling(Comparator):
                     tokens2_arr[pos2 + token_pos][1] = True # Marked as processed already
                     text2_end = tokens2_arr[pos2 + token_pos][0].end
                     display += str(tokens1_arr[pos1 + token_pos][0])
+
+                    if '\n' in display1[last_text1_end:text1_end] or '\n' in display2[last_text2_end:text2_end]:
+                        all_match_indices.append([len(all_match_indices), (last_text1_end, text1_end), (last_text2_end, text2_end)])
+                        last_text1_end = text1_end
+                        last_text2_end = text2_end
+                
+                if last_text1_end != text1_end and last_text2_end != text2_end:
+                    all_match_indices.append([len(all_match_indices), (last_text1_end, text1_end), (last_text2_end, text2_end)])
 		
                 tile = {
                     'text1_pos': pos1,
@@ -395,8 +410,6 @@ class greedy_string_tiling(Comparator):
                 }
                 tiles.append(tile)
 
-                all_match_indices.append([len(all_match_indices), (text1_start, text1_end), (text2_start, text2_end)])
-
             if max_match <= self.threshold:
                 match_searching = False
 
@@ -404,6 +417,7 @@ class greedy_string_tiling(Comparator):
         if swapped:
             for index, tile in enumerate(tiles):
                 tile['text1_pos'], tile['text2_pos'] = tile['text2_pos'], tile['text1_pos']
+            for index in range(len(all_match_indices)):
                 all_match_indices[index][1], all_match_indices[index][2] = all_match_indices[index][2], all_match_indices[index][1]
         
         # for tile in tiles:
@@ -425,6 +439,7 @@ class greedy_string_tiling(Comparator):
             'total_jaccard_union_len': output_jaccard_len,
             'total_jaccard_score': output_match_len / output_jaccard_len
         }
+
         return scores
 
 # Match character to character in two texts
@@ -1054,6 +1069,11 @@ def display(dirname, dir1, dir2, dirdepth, boilerplate, matches, extract_file):
     files = tokenise_files([file1[0], file2[0]], [display_iterator])
     boilerplate_tokens = register_walk_boilerplate(boilerplate, [display_iterator])
 
+    global display1
+    global display2
+
+    display1 = "".join([text[1] for text in file1[0][1]])
+    display2 = "".join([text[1] for text in file2[0][1]])
     _ = compare_files(files, boilerplate_tokens, 1, [display_iterator])
 
     current_match_indices = all_match_indices
@@ -1529,27 +1549,29 @@ def main(stdscr, filename, current_screen):
                                     else:
                                         if current_matches1[match_index][1][0] <= start:
                                             if start + len(line) + 1 <= current_matches1[match_index][1][1]:
-                                                text1[-1][4].append((match_index, curr, start + len(line) + 1))
+                                                text1[-1][4].append((current_matches1[match_index][0], curr, start + len(line) + 1))
                                                 curr = start + len(line) + 1
                                             else:
-                                                text1[-1][4].append((match_index, curr, current_matches1[match_index][1][1]))
+                                                text1[-1][4].append((current_matches1[match_index][0], curr, current_matches1[match_index][1][1]))
                                                 curr = current_matches1[match_index][1][1]
                                         else:
                                             if curr < current_matches1[match_index][1][0]:
                                                 text1[-1][4].append((-1, curr, current_matches1[match_index][1][0]))
                                                 curr = current_matches1[match_index][1][0]
                                             if start + len(line) + 1 <= current_matches1[match_index][1][1]:
-                                                text1[-1][4].append((match_index, curr, start + len(line) + 1))
+                                                text1[-1][4].append((current_matches1[match_index][0], curr, start + len(line) + 1))
                                                 curr = start + len(line) + 1
                                             else:
-                                                text1[-1][4].append((match_index, curr, current_matches1[match_index][1][1]))
+                                                text1[-1][4].append((current_matches1[match_index][0], curr, current_matches1[match_index][1][1]))
                                                 curr = current_matches1[match_index][1][1]
 
                                         if current_matches1[match_index][1][1] <= start + len(line) + 1:
                                             match_index += 1
-                                if curr < start + len(line) + 1:
-                                    text1[-1][4].append((match_index, curr, start + len(line) + 1))
-                                    curr = start + len(line) + 1
+                                if curr < start + len(line) + 1 and match_index < len(current_matches1):
+                                    text1[-1][4].append((current_matches1[match_index][0], curr, start + len(line) + 1))
+                                else:
+                                    text1[-1][4].append((-1, curr, start + len(line) + 1))
+                                curr = start + len(line) + 1
                                 start += len(line) + 1
                                     
                     if files2 == ():
@@ -1578,27 +1600,29 @@ def main(stdscr, filename, current_screen):
                                     else:
                                         if current_matches2[match_index][2][0] <= start:
                                             if start + len(line) + 1 <= current_matches2[match_index][2][1]:
-                                                text2[-1][4].append((match_index, curr, start + len(line) + 1))
+                                                text2[-1][4].append((current_matches2[match_index][0], curr, start + len(line) + 1))
                                                 curr = start + len(line) + 1
                                             else:
-                                                text2[-1][4].append((match_index, curr, current_matches2[match_index][2][1]))
+                                                text2[-1][4].append((current_matches2[match_index][0], curr, current_matches2[match_index][2][1]))
                                                 curr = current_matches2[match_index][2][1]
                                         else:
                                             if curr < current_matches2[match_index][2][0]:
                                                 text2[-1][4].append((-1, curr, current_matches2[match_index][2][0]))
                                                 curr = current_matches2[match_index][2][0]
                                             if start + len(line) + 1 <= current_matches2[match_index][2][1]:
-                                                text2[-1][4].append((match_index, curr, start + len(line) + 1))
+                                                text2[-1][4].append((current_matches2[match_index][0], curr, start + len(line) + 1))
                                                 curr = start + len(line) + 1
                                             else:
-                                                text2[-1][4].append((match_index, curr, current_matches2[match_index][2][1]))
+                                                text2[-1][4].append((current_matches2[match_index][0], curr, current_matches2[match_index][2][1]))
                                                 curr = current_matches2[match_index][2][1]
                                         
                                         if current_matches2[match_index][2][1] <= start + len(line) + 1:
                                             match_index += 1
-                                if curr < start + len(line) + 1:
-                                    text2[-1][4].append((match_index, curr, start + len(line) + 1))
-                                    curr = start + len(line) + 1
+                                if curr < start + len(line) + 1 and match_index < len(current_matches2):
+                                    text2[-1][4].append((current_matches2[match_index][0], curr, start + len(line) + 1))
+                                else:
+                                    text2[-1][4].append((-1, curr, start + len(line) + 1))
+                                curr = start + len(line) + 1
                                 start += len(line) + 1
                     
                     # curses.endwin()
@@ -1614,6 +1638,9 @@ def main(stdscr, filename, current_screen):
                                 f.write(str(i) + '\n')
                             f.write('\n' * 50)
                             for i in current_matches2:
+                                f.write(str(i) + '\n')
+                            f.write('\n' * 50)
+                            for i in current_matches:
                                 f.write(str(i) + '\n')
                     except Exception as e:
                         sys.exit(f"Error: could not write to given file test.txt, error code {e}")
@@ -1764,7 +1791,7 @@ def main(stdscr, filename, current_screen):
                                         line_start = interval[1] - text1[line_idx][1]
                                         line_end = interval[2] - text1[line_idx][1] + (-1 if n == len(text1[line_idx][4]) - 1 else 0)
                                         if line_start <= (mx - border_hoffset_left) < line_end:
-                                            selected_section = current_matches1[interval[0]][0]
+                                            selected_section = interval[0]
 
                                             cindex = 0
                                             for ci in range(len(current_matches)):
@@ -1772,9 +1799,9 @@ def main(stdscr, filename, current_screen):
                                                     cindex = ci
                                                     break
 
-                                            for line_idx2 in range(len(text2)):
-                                                if current_matches[cindex][2][0] <= text2[line_idx2][1] < current_matches[cindex][2][1]:
-                                                    top_line2 = line_idx2
+                                            for line_idx2 in range(1, len(text2)):
+                                                if current_matches[cindex][2][0] < text2[line_idx2][1]:
+                                                    top_line2 = min(max(line_idx2 - 1 - (my - (border_voffset_top + title_voffset + dir_voffset + file_voffset)), 0), len(text2) - 1)
                                                     break
                                             break
                                     
@@ -1786,7 +1813,7 @@ def main(stdscr, filename, current_screen):
                                         line_start = interval[1] - text2[line_idx][1]
                                         line_end = interval[2] - text2[line_idx][1] + (-1 if n == len(text2[line_idx][4]) - 1 else 0)
                                         if line_start <= (mx - border_hoffset_left - width_left - divider_hoffset) < line_end:
-                                            selected_section = current_matches2[interval[0]][0]
+                                            selected_section = interval[0]
 
                                             cindex = 0
                                             for ci in range(len(current_matches)):
@@ -1794,9 +1821,9 @@ def main(stdscr, filename, current_screen):
                                                     cindex = ci
                                                     break
 
-                                            for line_idx1 in range(len(text1)):
-                                                if current_matches[cindex][1][0] <= text1[line_idx1][1] < current_matches[cindex][1][1]:
-                                                    top_line1 = line_idx1
+                                            for line_idx1 in range(1, len(text1)):
+                                                if current_matches[cindex][1][0] < text1[line_idx1][1]:
+                                                    top_line1 = min(max(line_idx1 - 1 - (my - (border_voffset_top + title_voffset + dir_voffset + file_voffset)), 0), len(text1) - 1)
                                                     break
                                             break
                             
