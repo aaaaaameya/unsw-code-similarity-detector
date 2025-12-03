@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 similarity_detector_cli.py
-Author: Ameya Deshpande (z5420329)
-Updated: 30 November 2025
+Author: Ameya Deshpande
+Updated: 03 December 2025
 
 DEFAULT USAGE:
 python3 similarity_detector_cli.py <dir>
@@ -13,7 +13,7 @@ It will then check each fingerprint against all other fingerprints to get simila
 The highest-similarity matches will be written as an output report to a .csv file.
 
 EXAMPLE USAGE:
-python3 similarity_detector_cli.py <dir> -n100 -l2 -d2 -x -m "*.c" -b boilerplate.c -o report.csv
+python3 similarity_detector_cli.py path/to/dir -n100 -d2 -x -m "*.c" "*.h" -b boilerplate.c ../tmp/boilerplate2.c -o report.csv
 """
 
 

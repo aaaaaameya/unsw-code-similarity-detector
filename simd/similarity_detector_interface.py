@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """
 similarity_detector_interface.py
-Author: Ameya Deshpande (z5420329)
-Updated: 30 November 2025
+Author: Ameya Deshpande
+Updated: 03 December 2025
 
 DEFAULT USAGE:
-python3 similarity_detector_interface.py
+python3 similarity_detector_interface.py <report>
 
 Python text-user interface run as a point-and-click interface from the
 command-line for the similarity detector, used for running the similarity
 detection system, and viewing generated reports and relevant files.
+
+EXAMPLE USAGE:
+python3 similarity_detector_interface.py path/to/report.csv
 """
 
 
